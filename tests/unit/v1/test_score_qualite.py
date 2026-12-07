@@ -165,17 +165,54 @@ def test_critere_date_maj_recente_sources(source, attendu):
 
 
 @pytest.mark.parametrize(
+    ("nb_categories", "attendu"),
+    [
+        (1, 1.0),
+        (4, 1.0),
+        (5, 0.75),
+        (6, 0.5),
+        (7, 0.25),
+        (8, 0.0),
+        (16, 0.0),
+    ],
+)
+def test_critere_thematiques_bien_definies_categories(
+    nb_categories: int, attendu: float
+):
+    # une thématique par catégorie
+    thematiques = list(
+        {
+            thematique.value.split("--")[0]: thematique for thematique in Thematique
+        }.values()
+    )[:nb_categories]
+    service = service_factory(thematiques=thematiques)
+
+    assert score_qualite.thematiques_bien_definies(service) == attendu
+
+
+@pytest.mark.parametrize(
     ("thematiques", "attendu"),
     [
         pytest.param(None, 0.0, id="nul"),
         pytest.param([], 0.0, id="vide"),
         pytest.param([Thematique.SANTE__ADDICTIONS], 1.0, id="thematique_definie"),
+        pytest.param(
+            [
+                thematique
+                for thematique in Thematique
+                if thematique.value.startswith("sante--")
+            ],
+            1.0,
+            id="plusieurs_thematiques_dans_une_seule_categorie",
+        ),
     ],
 )
-def test_critere_au_moins_une_thematique(thematiques: list[Thematique], attendu: float):
+def test_critere_thematiques_bien_definies(
+    thematiques: list[Thematique] | None, attendu: float
+):
     service = service_factory(thematiques=thematiques)
 
-    assert score_qualite.au_moins_une_thematique(service) == attendu
+    assert score_qualite.thematiques_bien_definies(service) == attendu
 
 
 @pytest.mark.parametrize(
@@ -381,11 +418,11 @@ def test_score(service: Service, attendu: float):
         "adresse_bien_definie": ANY,
         "au_moins_un_moyen_de_contact": ANY,
         "au_moins_un_public": ANY,
-        "au_moins_une_thematique": ANY,
         "courriel_bien_defini": ANY,
         "date_maj_recente": ANY,
         "description_bien_definie": ANY,
         "frais_bien_definis": ANY,
         "modes_mobilisation_bien_definis": ANY,
         "telephone_bien_defini": ANY,
+        "thematiques_bien_definies": ANY,
     }

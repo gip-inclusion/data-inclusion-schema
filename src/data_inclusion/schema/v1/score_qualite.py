@@ -88,8 +88,28 @@ def date_maj_recente(service: Service) -> float | None:
         return 0.0
 
 
-def au_moins_une_thematique(service: Service) -> float:
-    return 1.0 if service.thematiques else 0.0
+def thematiques_bien_definies(service: Service) -> float:
+    # jusqu'à ce nombre de catégories, le service est considéré comme bien ciblé
+    NB_CATEGORIES_IDEAL = 4
+    # à partir de ce nombre de catégories, le service est considéré comme fourre-tout
+    NB_CATEGORIES_EXCESSIF = 8
+
+    if not service.thematiques:
+        return 0.0
+
+    nb_categories = len(
+        {thematique.value.split("--")[0] for thematique in service.thematiques}
+    )
+
+    if nb_categories <= NB_CATEGORIES_IDEAL:
+        return 1.0
+    elif nb_categories < NB_CATEGORIES_EXCESSIF:
+        # simple interpolation linéaire entre 0 et 1
+        return (NB_CATEGORIES_EXCESSIF - nb_categories) / (
+            NB_CATEGORIES_EXCESSIF - NB_CATEGORIES_IDEAL
+        )
+    else:
+        return 0.0
 
 
 def au_moins_un_public(service: Service) -> float:
@@ -155,7 +175,7 @@ CRITERES: list[CritereFn] = [
     adresse_bien_definie,
     modes_mobilisation_bien_definis,
     au_moins_un_public,
-    au_moins_une_thematique,
+    thematiques_bien_definies,
     au_moins_un_moyen_de_contact,
     courriel_bien_defini,
     date_maj_recente,
