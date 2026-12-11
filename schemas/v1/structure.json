@@ -240,7 +240,7 @@
         }
       ],
       "default": null,
-      "description": "Description de la structure.",
+      "description": "Description de la structure.\n\nIdéalement ne contient ni numéro de téléphone, ni adresse e-mail : utiliser les champs `telephone` et `courriel`.",
       "examples": [
         "L’association 3027 offre un accès gratuit aux arts, à la culture et au sport pour toutes et tous sans distinction et en priorité aux personnes en situation de précarité et d’isolement."
       ],

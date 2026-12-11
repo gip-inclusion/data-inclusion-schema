@@ -92,6 +92,9 @@ class Structure(BaseModel):
         Field(
             description="""
                 Description de la structure.
+
+                Idéalement ne contient ni numéro de téléphone, ni adresse e-mail :
+                utiliser les champs `telephone` et `courriel`.
             """,
             examples=[
                 """
@@ -104,6 +107,15 @@ class Structure(BaseModel):
             max_length=10000,
         ),
     ] = None
+
+    @field_validator("description")
+    def description_sans_coordonnees(
+        cls, value: str | None, info: ValidationInfo
+    ) -> str | None:
+        with validation.avertissement(info=info):
+            validation.description_sans_coordonnees(value)
+        return value
+
     lien_source: Annotated[
         HttpUrl | None,
         Field(

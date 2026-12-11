@@ -4,6 +4,7 @@
 
 ### Changements
 
+* les `description`s des structures et des services contenant un potentiel numéro de téléphone ou une potentielle adresse e-mail font l'objet d'un avertissement
 * score de qualité : le critère `au_moins_une_thematique` est remplacé par `thematiques_bien_definies`, qui pénalise également les services dont les thématiques couvrent 5 catégories ou plus
 
 ## 1.0.12 - 2026-11-26

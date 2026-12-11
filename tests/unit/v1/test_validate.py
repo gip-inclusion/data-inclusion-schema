@@ -74,3 +74,62 @@ def test_nom_ne_se_termine_pas_par_un_point(model, nom, is_error):
         assert is_error == has_error("nom", exc.errors())
     else:
         pytest.fail()
+
+
+@pytest.mark.parametrize("model", [Structure, Service])
+@pytest.mark.parametrize(
+    ("description", "is_error"),
+    [
+        pytest.param("Un atelier pour reprendre confiance.", False, id="sans"),
+        # numéros de téléphone
+        pytest.param("Appelez le 0102030405.", True, id="tel_compact"),
+        pytest.param("Appelez le 01 02 03 04 05.", True, id="tel_espaces"),
+        pytest.param("Appelez le 01.02.03.04.05.", True, id="tel_points"),
+        pytest.param("Appelez le 01-02-03-04-05.", True, id="tel_tirets"),
+        pytest.param("Appelez le +33 1 02 03 04 05.", True, id="tel_indicatif"),
+        pytest.param("Appelez le +33102030405.", True, id="tel_indicatif_compact"),
+        pytest.param("Appelez le 0033 1 02 03 04 05.", True, id="tel_00"),
+        pytest.param("Appelez le +33 (0)1 02 03 04 05.", True, id="tel_indicatif_0"),
+        # adresses e-mail
+        pytest.param("Écrivez à contact@example.fr.", True, id="courriel"),
+        pytest.param("Écrivez à j.d+test@sub.example.fr", True, id="courriel_complexe"),
+        pytest.param(
+            "Appelez le 0102030405 ou écrivez à contact@example.fr",
+            True,
+            id="tel_et_courriel",
+        ),
+        # faux positifs à éviter
+        pytest.param("Ouvert de 9h à 12h, 35000 Rennes.", False, id="code_postal"),
+        pytest.param("Depuis 2019, 150 personnes.", False, id="nombres"),
+        pytest.param("SIRET 12345678901234.", False, id="siret"),
+        pytest.param("RDV @ la mairie.", False, id="arobase_seul"),
+    ],
+)
+def test_description_sans_coordonnees(model, description, is_error):
+    try:
+        model.model_validate({"description": description})
+    except pydantic.ValidationError as exc:
+        assert not has_error("description", exc.errors())
+
+    try:
+        model.model_validate(
+            {"description": description}, context={"ignore_warnings": False}
+        )
+    except pydantic.ValidationError as exc:
+        assert is_error == has_error("description", exc.errors())
+        if is_error:
+            (error,) = [e for e in exc.errors() if e["loc"] == ("description",)]
+            assert error["type"] == "avertissement"
+    else:
+        pytest.fail()
+
+
+def test_description_absente_sans_avertissement():
+    try:
+        Structure.model_validate(
+            {"description": None}, context={"ignore_warnings": False}
+        )
+    except pydantic.ValidationError as exc:
+        assert not has_error("description", exc.errors())
+    else:
+        pytest.fail()

@@ -119,6 +119,8 @@ Description du service.
 
 Idéalement entre 200 et 2000 caractères. Privilégier des phrases courtes et un langage simple.
 
+Idéalement ne contient ni numéro de téléphone, ni adresse e-mail : utiliser les champs `telephone` et `courriel`.
+
 
 
 Type : `string`

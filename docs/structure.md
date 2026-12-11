@@ -116,6 +116,8 @@ Exemples :
 
 Description de la structure.
 
+Idéalement ne contient ni numéro de téléphone, ni adresse e-mail : utiliser les champs `telephone` et `courriel`.
+
 
 
 Type : `string | null`
