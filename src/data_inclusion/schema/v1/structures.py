@@ -1,9 +1,9 @@
 from datetime import date
 from typing import Annotated
 
-from pydantic import EmailStr, HttpUrl, ValidationInfo, field_validator
+from pydantic import EmailStr, HttpUrl, field_validator
 
-from data_inclusion.schema import common, validation
+from data_inclusion.schema import common
 from data_inclusion.schema.base import BaseModel, Field
 from data_inclusion.schema.v1 import ReseauPorteur
 
@@ -50,15 +50,6 @@ class Structure(BaseModel):
             max_length=150,
         ),
     ]
-
-    @field_validator("nom")
-    def nom_valide(cls, value: str, info: ValidationInfo) -> str:
-        if value.endswith(".") and not value.endswith("etc."):
-            with validation.avertissement(info=info):
-                raise ValueError(
-                    "Le nom de la structure ne doit pas se terminer par un point."
-                )
-        return value
 
     date_maj: Annotated[
         date,
@@ -107,14 +98,6 @@ class Structure(BaseModel):
             max_length=10000,
         ),
     ] = None
-
-    @field_validator("description")
-    def description_sans_coordonnees(
-        cls, value: str | None, info: ValidationInfo
-    ) -> str | None:
-        with validation.avertissement(info=info):
-            validation.description_sans_coordonnees(value)
-        return value
 
     lien_source: Annotated[
         HttpUrl | None,

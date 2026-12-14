@@ -1,9 +1,9 @@
 from datetime import date
 from typing import Annotated, Literal
 
-from pydantic import EmailStr, HttpUrl, ValidationInfo, field_validator
+from pydantic import EmailStr, HttpUrl, field_validator
 
-from data_inclusion.schema import common, validation
+from data_inclusion.schema import common
 from data_inclusion.schema.base import BaseModel, Field
 from data_inclusion.schema.v1 import (
     Frais,
@@ -68,17 +68,6 @@ class Service(BaseModel):
         ),
     ]
 
-    @field_validator("nom")
-    def nom_ne_se_termine_pas_par_un_point(
-        cls, value: str, info: ValidationInfo
-    ) -> str:
-        if value.endswith(".") and not value.endswith("etc."):
-            with validation.avertissement(info=info):
-                raise ValueError(
-                    "Le nom du service ne doit pas se terminer par un point."
-                )
-        return value
-
     description: Annotated[
         str,
         Field(
@@ -104,12 +93,6 @@ class Service(BaseModel):
             max_length=10000,
         ),
     ]
-
-    @field_validator("description")
-    def description_sans_coordonnees(cls, value: str, info: ValidationInfo) -> str:
-        with validation.avertissement(info=info):
-            validation.description_sans_coordonnees(value)
-        return value
 
     lien_source: Annotated[
         HttpUrl | None,

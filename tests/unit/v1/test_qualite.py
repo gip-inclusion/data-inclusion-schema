@@ -11,11 +11,19 @@ from data_inclusion.schema.v1 import (
     PersonneMobilisatrice,
     Public,
     Service,
+    Structure,
     Thematique,
-    score_qualite,
+    qualite,
 )
 
-from .factories import service_factory
+from .factories import service_factory, structure_factory
+
+# les règles qui comptent dans le score de qualité d'un service
+REGLES_DU_SCORE = [
+    regle
+    for regle in qualite.regles
+    if regle.compte_dans_le_score and Service in regle.modeles
+]
 
 
 @pytest.mark.parametrize(
@@ -67,7 +75,7 @@ from .factories import service_factory
     ],
 )
 def test_critere_adresse_bien_definie(service: Service, attendu: float):
-    assert score_qualite.adresse_bien_definie(service) == attendu
+    assert qualite.adresse_bien_definie(service) == attendu
 
 
 @pytest.mark.parametrize(
@@ -99,7 +107,7 @@ def test_critere_adresse_bien_definie(service: Service, attendu: float):
     ],
 )
 def test_critere_telephone_bien_defini(service: Service, attendu: float):
-    assert score_qualite.telephone_bien_defini(service) == attendu
+    assert qualite.telephone_bien_defini(service) == attendu
 
 
 @pytest.mark.parametrize(
@@ -131,7 +139,7 @@ def test_critere_telephone_bien_defini(service: Service, attendu: float):
     ],
 )
 def test_critere_courriel_bien_defini(service: Service, attendu: float):
-    assert score_qualite.courriel_bien_defini(service) == attendu
+    assert qualite.courriel_bien_defini(service) == attendu
 
 
 @freeze_time("2024-01-01")
@@ -147,7 +155,7 @@ def test_critere_courriel_bien_defini(service: Service, attendu: float):
 def test_critere_date_maj_recente(age: pendulum.Duration, attendu: float):
     service = service_factory(date_maj=pendulum.today() - age)
 
-    assert score_qualite.date_maj_recente(service) == pytest.approx(attendu, rel=0.01)
+    assert qualite.date_maj_recente(service) == pytest.approx(attendu, rel=0.01)
 
 
 @freeze_time("2024-01-01")
@@ -161,7 +169,7 @@ def test_critere_date_maj_recente(age: pendulum.Duration, attendu: float):
 )
 def test_critere_date_maj_recente_sources(source, attendu):
     service = service_factory(date_maj="2021-01-01", source=source)
-    assert score_qualite.date_maj_recente(service) == attendu
+    assert qualite.date_maj_recente(service) == attendu
 
 
 @pytest.mark.parametrize(
@@ -187,7 +195,7 @@ def test_critere_thematiques_bien_definies_categories(
     )[:nb_categories]
     service = service_factory(thematiques=thematiques)
 
-    assert score_qualite.thematiques_bien_definies(service) == attendu
+    assert qualite.thematiques_bien_definies(service) == attendu
 
 
 @pytest.mark.parametrize(
@@ -212,7 +220,7 @@ def test_critere_thematiques_bien_definies(
 ):
     service = service_factory(thematiques=thematiques)
 
-    assert score_qualite.thematiques_bien_definies(service) == attendu
+    assert qualite.thematiques_bien_definies(service) == attendu
 
 
 @pytest.mark.parametrize(
@@ -225,7 +233,7 @@ def test_critere_thematiques_bien_definies(
 def test_critere_au_moins_un_public(publics: list[Public], attendu: float):
     service = service_factory(publics=publics)
 
-    assert score_qualite.au_moins_un_public(service) == attendu
+    assert qualite.au_moins_un_public(service) == attendu
 
 
 @pytest.mark.parametrize(
@@ -266,7 +274,7 @@ def test_critere_au_moins_un_public(publics: list[Public], attendu: float):
     ],
 )
 def test_critere_modes_mobilisation_bien_definis(service: Service, attendu: float):
-    assert score_qualite.modes_mobilisation_bien_definis(service) == attendu
+    assert qualite.modes_mobilisation_bien_definis(service) == attendu
 
 
 @pytest.mark.parametrize(
@@ -311,7 +319,7 @@ def test_critere_modes_mobilisation_bien_definis(service: Service, attendu: floa
     ],
 )
 def test_critere_au_moins_un_moyen_de_contact(service: Service, attendu: float):
-    assert score_qualite.au_moins_un_moyen_de_contact(service) == attendu
+    assert qualite.au_moins_un_moyen_de_contact(service) == attendu
 
 
 @pytest.mark.parametrize(
@@ -328,7 +336,7 @@ def test_critere_au_moins_un_moyen_de_contact(service: Service, attendu: float):
 )
 def test_critere_description_bien_definie(longueur_description: int, attendu: float):
     service = service_factory(description="." * longueur_description)
-    assert score_qualite.description_bien_definie(service) == attendu
+    assert qualite.description_bien_definie(service) == attendu
 
 
 @pytest.mark.parametrize(
@@ -357,7 +365,7 @@ def test_critere_description_bien_definie(longueur_description: int, attendu: fl
     ],
 )
 def test_critere_frais_bien_definis(service: Service, attendu: float):
-    assert score_qualite.frais_bien_definis(service) == attendu
+    assert qualite.frais_bien_definis(service) == attendu
 
 
 @pytest.mark.parametrize(
@@ -395,7 +403,7 @@ def test_critere_frais_bien_definis(service: Service, attendu: float):
                 thematiques=[Thematique.SANTE__ADDICTIONS],
                 publics=[Public.FEMMES],
             ),
-            round((len(score_qualite.CRITERES) - 1) / len(score_qualite.CRITERES), 2),
+            round((len(REGLES_DU_SCORE) - 1) / len(REGLES_DU_SCORE), 2),
             id="service_presque_parfait_sans_date_maj",
         ),
         pytest.param(
@@ -411,18 +419,178 @@ def test_critere_frais_bien_definis(service: Service, attendu: float):
 def test_score(service: Service, attendu: float):
     # le score est la moyenne des critères applicables
 
-    score, details = score_qualite.score(service)
+    score, details = qualite.score(service)
 
     assert score == pytest.approx(attendu, abs=0.01)
     assert details == {
-        "adresse_bien_definie": ANY,
-        "au_moins_un_moyen_de_contact": ANY,
-        "au_moins_un_public": ANY,
-        "courriel_bien_defini": ANY,
-        "date_maj_recente": ANY,
-        "description_bien_definie": ANY,
-        "frais_bien_definis": ANY,
-        "modes_mobilisation_bien_definis": ANY,
-        "telephone_bien_defini": ANY,
-        "thematiques_bien_definies": ANY,
+        "001": ANY,  # adresse_bien_definie
+        "002": ANY,  # modes_mobilisation_bien_definis
+        "003": ANY,  # au_moins_un_public
+        "004": ANY,  # thematiques_bien_definies
+        "005": ANY,  # au_moins_un_moyen_de_contact
+        "006": ANY,  # courriel_bien_defini
+        "007": ANY,  # date_maj_recente
+        "008": ANY,  # frais_bien_definis
+        "009": ANY,  # description_bien_definie
+        "010": ANY,  # telephone_bien_defini
     }
+
+
+def suggestion_ids(instance) -> list[str]:
+    return [suggestion["type"] for suggestion in qualite.suggestions(instance)]
+
+
+@pytest.mark.parametrize("factory", [service_factory, structure_factory])
+@pytest.mark.parametrize(
+    ("nom", "attendu"),
+    [
+        ("Centre social Le Tournesol.", True),
+        ("Centre social Le Tournesol", False),
+        ("Centre social Le Tournesol etc.", False),
+    ],
+)
+def test_suggestion_nom_sans_point_final(factory, nom, attendu):
+    assert ("011" in suggestion_ids(factory(nom=nom))) == attendu
+
+
+@pytest.mark.parametrize("factory", [service_factory, structure_factory])
+@pytest.mark.parametrize(
+    ("description", "telephone", "courriel"),
+    [
+        pytest.param("Un atelier pour reprendre confiance.", False, False, id="sans"),
+        # numéros de téléphone
+        pytest.param("Appelez le 0102030405.", True, False, id="tel_compact"),
+        pytest.param("Appelez le 01 02 03 04 05.", True, False, id="tel_espaces"),
+        pytest.param("Appelez le 01.02.03.04.05.", True, False, id="tel_points"),
+        pytest.param("Appelez le 01-02-03-04-05.", True, False, id="tel_tirets"),
+        pytest.param("Appelez le +33 1 02 03 04 05.", True, False, id="tel_indicatif"),
+        pytest.param(
+            "Appelez le +33102030405.", True, False, id="tel_indicatif_compact"
+        ),
+        pytest.param("Appelez le 0033 1 02 03 04 05.", True, False, id="tel_00"),
+        pytest.param(
+            "Appelez le +33 (0)1 02 03 04 05.", True, False, id="tel_indicatif_0"
+        ),
+        # adresses e-mail
+        pytest.param("Écrivez à contact@example.fr.", False, True, id="courriel"),
+        pytest.param(
+            "Écrivez à j.d+test@sub.example.fr", False, True, id="courriel_complexe"
+        ),
+        pytest.param(
+            "Appelez le 0102030405 ou écrivez à contact@example.fr",
+            True,
+            True,
+            id="tel_et_courriel",
+        ),
+        # faux positifs à éviter
+        pytest.param(
+            "Ouvert de 9h à 12h, 35000 Rennes.", False, False, id="code_postal"
+        ),
+        pytest.param("Depuis 2019, 150 personnes.", False, False, id="nombres"),
+        pytest.param("SIRET 12345678901234.", False, False, id="siret"),
+        pytest.param("RDV @ la mairie.", False, False, id="arobase_seul"),
+    ],
+)
+def test_suggestion_description_sans_coordonnees(
+    factory, description, telephone, courriel
+):
+    ids = suggestion_ids(factory(description=description))
+
+    assert ("012" in ids) == telephone
+    assert ("013" in ids) == courriel
+
+
+def test_suggestion_description_absente():
+    ids = suggestion_ids(structure_factory(description=None))
+
+    assert "012" not in ids
+    assert "013" not in ids
+
+
+def test_suggestions_structure():
+    # seules les règles applicables aux structures sont évaluées
+    structure = structure_factory(
+        nom="Centre social.", description="Appelez le 0102030405."
+    )
+
+    assert qualite.suggestions(structure) == [
+        {
+            "type": "011",
+            "titre": "Nom sans point final",
+            "loc": ("nom",),
+            "champs": ("nom",),
+            "msg": "Retirer le point à la fin du nom.",
+            "score": 0.0,
+            "compte_dans_le_score": False,
+        },
+        {
+            "type": "012",
+            "titre": "Description sans numéro de téléphone",
+            "loc": ("description",),
+            "champs": ("description",),
+            "msg": "Déplacer le numéro de téléphone dans le champ `telephone`.",
+            "score": 0.0,
+            "compte_dans_le_score": False,
+        },
+    ]
+
+
+@freeze_time("2024-01-01")
+def test_suggestions_service():
+    service = service_factory(
+        date_maj=pendulum.today() - pendulum.Duration(months=15),
+        thematiques=[Thematique.SANTE__ADDICTIONS],
+        frais=Frais.GRATUIT,
+        publics=[Public.FEMMES],
+        telephone="3615",
+        modes_mobilisation=[ModeMobilisation.TELEPHONER],
+        mobilisable_par=[PersonneMobilisatrice.PROFESSIONNELS],
+        description="." * 500,
+    )
+
+    # une règle partiellement satisfaite fait l'objet d'une suggestion
+    assert qualite.suggestions(service) == [
+        {
+            "type": "007",
+            "titre": "Date de mise à jour récente",
+            "loc": ("date_maj",),
+            "champs": ("date_maj",),
+            "msg": ANY,
+            "score": pytest.approx(0.5, abs=0.01),
+            "compte_dans_le_score": True,
+        },
+    ]
+
+
+def test_suggestion_sur_plusieurs_champs():
+    # comme pour un `model_validator` pydantic, `loc` est vide
+    (suggestion,) = [
+        suggestion
+        for suggestion in qualite.suggestions(service_factory(frais=None))
+        if suggestion["type"] == "008"
+    ]
+
+    assert suggestion["loc"] == ()
+    assert suggestion["champs"] == ("frais", "frais_precisions")
+
+
+def test_les_suggestions_ne_changent_pas_le_score():
+    service = service_factory(
+        nom="Atelier.",
+        description="Appelez le 0102030405 ou écrivez à contact@example.fr." * 5,
+    )
+    reference = service_factory(nom="Atelier", description="." * 300)
+
+    assert suggestion_ids(service)[-3:] == ["011", "012", "013"]
+    assert qualite.score(service) == qualite.score(reference)
+
+
+def test_regle_id_unique():
+    with pytest.raises(ValueError, match="duplicate rule id"):
+        qualite.regles.regle(
+            id="001",
+            titre="Doublon",
+            modeles=(Structure,),
+            champs=("nom",),
+            message="Doublon.",
+        )(lambda instance: 1.0)
