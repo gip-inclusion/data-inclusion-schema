@@ -1,6 +1,6 @@
 # Journal des changements
 
-## Non publié
+## 1.0.13 - 2026-12-14
 
 ### Changements
 
